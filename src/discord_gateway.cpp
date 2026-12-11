@@ -191,40 +191,48 @@ void DiscordGateway::poll() {
 
 bool DiscordGateway::rest(const char* method, const String& path, const String& body, String* out) {
   if (WiFi.status() != WL_CONNECTED) return false;
-  HTTPClient http;
-  WiFiClientSecure client;
+  int code = -1;
+  String err;
+  // Home connections (CGNAT) intermittently abort fresh TLS sockets
+  // (errno 113 / mbedtls -0x50). One silent retry absorbs most of it.
+  for (int attempt = 1; attempt <= 2 && code < 0; attempt++) {
+    HTTPClient http;
+    WiFiClientSecure client;
 #ifdef DISCORD_REST_INSECURE
-  client.setInsecure();
+    client.setInsecure();
 #else
-  client.setCACert(CA_ROOTS_PEM);   // update include/ca_roots.h if a CA rotation breaks this
+    client.setCACert(CA_ROOTS_PEM);   // update include/ca_roots.h if a CA rotation breaks this
 #endif
-  // NOTE: api.discord.com is a retired vanity host (no A record!) —
-  // the official API base is https://discord.com/api/v10/...
-  http.begin(client, "https://discord.com" + path);
-  http.addHeader("Authorization", String("Bot ") + DISCORD_BOT_TOKEN);
-  http.addHeader("Content-Type", "application/json");
-  // Discord/Cloudflare reject fingerprint-less clients (HTTP 403 code 1010);
-  // a proper bot User-Agent is required by Discord's API guidelines anyway.
-  http.addHeader("User-Agent",
-                 "DiscordBot (https://github.com/Raven-s-Soul/ESP32-ServerController, 1.0)");
-  http.setTimeout(9000);
-  int code;
-  if      (!strcmp(method, "POST"))  code = http.POST(body);
-  else if (!strcmp(method, "PUT"))   code = http.PUT(body);
-  else if (!strcmp(method, "PATCH")) code = http.PATCH(body);
-  else                               code = http.GET();
+    // NOTE: api.discord.com is a retired vanity host (no A record!) —
+    // the official API base is https://discord.com/api/v10/...
+    http.begin(client, "https://discord.com" + path);
+    http.addHeader("Authorization", String("Bot ") + DISCORD_BOT_TOKEN);
+    http.addHeader("Content-Type", "application/json");
+    // Discord/Cloudflare reject fingerprint-less clients (HTTP 403 code 1010);
+    // a proper bot User-Agent is required by Discord's API guidelines anyway.
+    http.addHeader("User-Agent",
+                   "DiscordBot (https://github.com/Raven-s-Soul/ESP32-ServerController, 1.0)");
+    http.setTimeout(9000);
+    if      (!strcmp(method, "POST"))  code = http.POST(body);
+    else if (!strcmp(method, "PUT"))   code = http.PUT(body);
+    else if (!strcmp(method, "PATCH")) code = http.PATCH(body);
+    else                               code = http.GET();
+    if (code < 0) {
+      err = http.errorToString(code);
+      if (attempt < 2) { http.end(); delay(150); continue; }
+    } else if (code != 200 && code != 201 && code != 204) {
+      err = http.getString();
+      if (err.length() > 500) err = err.substring(0, 500);
+    }
+    http.end();
+  }
 
   bool ok = (code == 200 || code == 201 || code == 204);
   if (!ok) {
-    String err = http.getString();
     Serial.printf("[Discord REST] %s %s -> %d\n", method, path.c_str(), code);
-    if (err.length()) {
-      if (err.length() > 500) err = err.substring(0, 500);
-      Serial.println(err);
-    }
+    if (err.length()) Serial.println(err);
     if (out) *out = err;
   }
-  http.end();
   return ok;
 }
 
