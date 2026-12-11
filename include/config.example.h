@@ -66,8 +66,9 @@ static const TgUser TG_USERS[] = {
 // 0 = tell unauthorized users their chat id (onboarding helper).
 // 1 = totally silent toward unauthorized users (recommended: bot looks dead).
 #define TG_SILENT_DENY     1
-// Notify YOU about unauthorized attempts, but ONCE per chat id per 24h and
-// max 6 per hour (spam-proof). Turn 0 when you are not expecting anyone.
+// Notify YOU about unauthorized attempts: ONCE per chat id per 24h,
+// max 10 per hour (spam-proof). This value is only the FIRST-BOOT default —
+// switch it live from Telegram with /notify on|off (persisted in acl.json).
 #define TG_NOTIFY_UNKNOWN  1
 // Verify Telegram TLS against the CA bundle (recommended). Set 0 only if a
 // CA rotation ever breaks Telegram and you need a quick unblock.

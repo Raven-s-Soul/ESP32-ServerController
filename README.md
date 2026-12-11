@@ -12,7 +12,7 @@ Discord (gateway WebSocket)    ─┘         │
 ```
 
 Telegram commands: `/wake`, `/status`, `/ping`, `/on <name|id>`,
-`/off <name|id>`, `/listmachines`, `/home`, `/id`; admin: `/allow` `/deny` `/list`.
+`/off <name|id>`, `/listmachines`, `/home`, `/id`; admin: `/allow` `/deny` `/list` `/acl` `/notify`.
 (`/home` returns the LAN homepage link — Telegram-only, never shown on Discord.)
 Discord commands: `/wake`, `/status`, `/ping` (plus `/vm` only if
 `DISCORD_ALLOW_VM 1`, using the same MACHINES map).
@@ -110,10 +110,11 @@ Typical flow to enable a friend:
 denied — lockout is impossible.
 
 config.h flags: `TG_SILENT_DENY 1` = unauthorized users never get any
-reply (the bot looks dead). `TG_NOTIFY_UNKNOWN` toggles the admin
-notification about strangers: deduplicated once per id per 24h, max 6/hour
-(spam-proof) — keep it 1 while you expect someone, 0 otherwise. The
-dedup table is in RAM: after a reboot one known id may re-notify once.
+reply (the bot looks dead). The admin notification about strangers is
+runtime-switchable with `/notify on|off` (saved to flash): deduplicated once
+per id per 24h, max 10/hour — keep it on while you expect someone, off
+otherwise. `TG_NOTIFY_UNKNOWN` in config.h is only the first-boot default.
+The dedup table is in RAM: after a reboot one known id may re-notify once.
 
 On Discord permissions are NOT in flash: they are server ROLES, managed in
 the Discord UI by granting/revoking roles.

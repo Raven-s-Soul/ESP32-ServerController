@@ -52,7 +52,7 @@ static const char* TG_HELP =
   "/listmachines — what can I run?\n"
   "/home — homepage link\n"
   "/id — your chat id\n"
-  "Admin: /allow /deny /list /acl";
+  "Admin: /allow /deny /list /acl /notify";
 
 // Shown in-chat when admin misuses ACL commands or asks for /acl.
 static const char* ACL_GUIDE =
@@ -65,6 +65,9 @@ static const char* ACL_GUIDE =
   "\n"
   "/deny <id|me> — remove one user\n"
   "/list — show the current ACL\n"
+  "/notify on|off — entry bell when\n"
+  "  a stranger writes (max 10/h,\n"
+  "  one per id per 24h)\n"
   "\n"
   "Find a user's id: ask them to send\n"
   "/id to the bot.\n"
@@ -110,16 +113,17 @@ static int parsePerms(const std::vector<String>& toks, size_t from) {
   return p;
 }
 
-// ---- Admin "unknown id" notifications: dedup 24h per id + 6/hour cap ----
+// ---- Admin "unknown id" notifications: dedup 24h per id + 10/hour cap ----
+// On/off is runtime-switchable via /notify (persisted in acl.json).
 static std::vector<std::pair<String, unsigned long>> s_notified;
 static unsigned long s_notifyHourStart = 0;
 static int s_notifyCount = 0;
 
 static bool shouldNotifyUnknown(const String& id) {
-  if (!TG_NOTIFY_UNKNOWN) return false;
+  if (!acl.notifyOn()) return false;
   unsigned long now = millis();
   if (now - s_notifyHourStart >= 3600000UL) { s_notifyHourStart = now; s_notifyCount = 0; }
-  if (s_notifyCount >= 6) return false;
+  if (s_notifyCount >= 10) return false;
   for (auto& e : s_notified) {
     if (e.first == id) {
       if (now - e.second < 86400000UL) return false;   // already notified this id within 24h
@@ -152,6 +156,14 @@ static void onTgMessage(const String& chatId, const String& text, const String& 
   // isAdmin-gated silently: strangers never get any reply (TG_SILENT_DENY).
   if (isAdmin && low == "/list") { sendTelegram(chatId, acl.listText()); return; }
   if (isAdmin && low == "/acl") { sendTelegram(chatId, ACL_GUIDE); return; }
+  if (isAdmin && (low == "/notify" || low.startsWith("/notify "))) {
+    String arg = low.substring(7); arg.trim();
+    if (arg == "on")  { sendTelegram(chatId, acl.setNotify(true)  ? "✔ Entry bell ON (saved to flash)"  : "❌ Could not save"); return; }
+    if (arg == "off") { sendTelegram(chatId, acl.setNotify(false) ? "✔ Entry bell OFF (saved to flash)" : "❌ Could not save"); return; }
+    sendTelegram(chatId, "Entry bell is currently " + String(acl.notifyOn() ? "ON" : "OFF") +
+                         "\nUse: /notify on | /notify off");
+    return;
+  }
   if (isAdmin && low == "/allow") { sendTelegram(chatId, ACL_GUIDE); return; }
   if (isAdmin && low == "/deny")  { sendTelegram(chatId, ACL_GUIDE); return; }
   if (isAdmin && low.startsWith("/allow") && low.length() > 6) {

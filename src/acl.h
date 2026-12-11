@@ -16,8 +16,13 @@ public:
   bool remove(const String& id);
   String listText() const;
   static String permsText(int perms);
+  // "unknown user" entry-bell toggle (runtime, saved to flash).
+  // Default at first boot comes from TG_NOTIFY_UNKNOWN in config.h.
+  bool notifyOn() const { return _notify; }
+  bool setNotify(bool on);
 private:
   std::vector<AclEntry> _entries;
+  bool _notify = true;
   bool load();
   bool save();
 };

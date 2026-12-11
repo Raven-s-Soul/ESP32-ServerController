@@ -15,11 +15,13 @@ bool Acl::load() {
   _entries.clear();
   for (JsonObject o : doc["users"].as<JsonArray>())
     _entries.push_back({o["id"] | "", o["perms"] | 0});
+  if (doc["notify"].is<bool>()) _notify = doc["notify"].as<bool>();
   return true;
 }
 
 bool Acl::save() {
   JsonDocument doc;
+  doc["notify"] = _notify;
   for (const auto& e : _entries) {
     JsonObject o = doc["users"].add<JsonObject>();
     o["id"] = e.id;
@@ -37,12 +39,19 @@ void Acl::init() {
     Serial.println("[ACL] LittleFS mount FAILED — using RAM-only fallback");
   }
   if (!load()) {
+    _notify = (TG_NOTIFY_UNKNOWN != 0);   // first boot: seed from config.h
     for (const auto& u : TG_USERS) _entries.push_back({u.chatId, u.perms});
     save();
     Serial.printf("[ACL] seeded from config.h (%d users)\n", (int)_entries.size());
   } else {
-    Serial.printf("[ACL] loaded from flash (%d users)\n", (int)_entries.size());
+    Serial.printf("[ACL] loaded from flash (%d users, notify %s)\n",
+                  (int)_entries.size(), _notify ? "on" : "off");
   }
+}
+
+bool Acl::setNotify(bool on) {
+  _notify = on;
+  return save();
 }
 
 int Acl::permsFor(const String& id) const {
