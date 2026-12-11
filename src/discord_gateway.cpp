@@ -201,6 +201,10 @@ bool DiscordGateway::rest(const char* method, const String& path, const String& 
   http.begin(client, "https://api.discord.com" + path);
   http.addHeader("Authorization", String("Bot ") + DISCORD_BOT_TOKEN);
   http.addHeader("Content-Type", "application/json");
+  // Discord/Cloudflare reject fingerprint-less clients (HTTP 403 code 1010);
+  // a proper bot User-Agent is required by Discord's API guidelines anyway.
+  http.addHeader("User-Agent",
+                 "DiscordBot (https://github.com/Raven-s-Soul/ESP32-ServerController, 1.0)");
   http.setTimeout(9000);
   int code;
   if      (!strcmp(method, "POST"))  code = http.POST(body);
