@@ -239,7 +239,8 @@ bool DiscordGateway::respondText(const String& id, const String& token, const St
 
 bool DiscordGateway::deferResponse(const String& id, const String& token) {
   JsonDocument d;
-  d["type"] = 6;   // DEFERRED_UPDATE_MESSAGE (public "Bot is thinking…")
+  d["type"] = 5;   // DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE (slash commands;
+                   // type 6 is components-only and 400s here)
   String body; serializeJson(d, body);
   return rest("POST", "/api/v10/interactions/" + id + "/" + token + "/callback", body);
 }
