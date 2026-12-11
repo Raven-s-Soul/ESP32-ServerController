@@ -90,6 +90,8 @@ void DiscordGateway::handleText(uint8_t* payload, size_t len) {
       } else if (!strcmp(t, "INTERACTION_CREATE")) {
         DiscordInteraction di;
         parseInteraction(doc["d"], di);
+        Serial.printf("[Discord] event INTERACTION_CREATE cmd=/%s id=%s\n",
+                      di.name, di.id.c_str());
         if (_handler) _handler(di);
       }
       break;
