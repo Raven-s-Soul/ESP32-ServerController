@@ -257,7 +257,9 @@ bool DiscordGateway::deferResponse(const String& id, const String& token) {
 
 bool DiscordGateway::deferUpdate(const String& id, const String& token, const String& content) {
   JsonDocument d;
-  d["content"] = content;
+  d["type"] = 7;   // UPDATE_MESSAGE — PATCH expects an InteractionResponse
+                   // wrapper, not a bare {"content":...} (that 400s)
+  d["data"]["content"] = content;
   String body; serializeJson(d, body);
   return rest("PATCH", "/api/v10/interactions/" + id + "/" + token, body);
 }
