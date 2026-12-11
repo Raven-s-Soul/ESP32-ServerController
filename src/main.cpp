@@ -52,7 +52,25 @@ static const char* TG_HELP =
   "/listmachines — what can I run?\n"
   "/home — homepage link\n"
   "/id — your chat id\n"
-  "Admin: /allow /deny /list";
+  "Admin: /allow /deny /list /acl";
+
+// Shown in-chat when admin misuses ACL commands or asks for /acl.
+static const char* ACL_GUIDE =
+  "🔑 ACL — admin only, saved to flash\n"
+  "\n"
+  "/allow <id|me> [perm...]\n"
+  "  perms: status wake vm all\n"
+  "  e.g.  /allow 123456789 wake\n"
+  "  gives wake+status to that user\n"
+  "\n"
+  "/deny <id|me> — remove one user\n"
+  "/list — show the current ACL\n"
+  "\n"
+  "Find a user's id: ask them to send\n"
+  "/id to the bot.\n"
+  "\n"
+  "Users not in the ACL get no reply at\n"
+  "all (you may get a one-time heads-up).";
 
 static std::vector<String> splitArgs(const String& s) {
   std::vector<String> out;
@@ -133,14 +151,17 @@ static void onTgMessage(const String& chatId, const String& text, const String& 
   // ---- Admin-only ACL management (persisted on flash) ----
   // isAdmin-gated silently: strangers never get any reply (TG_SILENT_DENY).
   if (isAdmin && low == "/list") { sendTelegram(chatId, acl.listText()); return; }
+  if (isAdmin && low == "/acl") { sendTelegram(chatId, ACL_GUIDE); return; }
+  if (isAdmin && low == "/allow") { sendTelegram(chatId, ACL_GUIDE); return; }
+  if (isAdmin && low == "/deny")  { sendTelegram(chatId, ACL_GUIDE); return; }
   if (isAdmin && low.startsWith("/allow") && low.length() > 6) {
     std::vector<String> a = splitArgs(low);           // [/allow, id, perms...]
-    if (a.size() < 2) { sendTelegram(chatId, "Usage: /allow <id|me> [status] [wake] [vm] [all]"); return; }
+    if (a.size() < 2) { sendTelegram(chatId, ACL_GUIDE); return; }
     String id = (a[1] == "me") ? chatId : a[1];
-    if (!isNumericId(id)) { sendTelegram(chatId, "id must be numeric (or 'me')."); return; }
+    if (!isNumericId(id)) { sendTelegram(chatId, "id must be numeric (or 'me').\n/acl for the guide."); return; }
     if (id == String(ADMIN_CHAT_ID)) { sendTelegram(chatId, "The owner is admin by default."); return; }
     int p = parsePerms(a, 2);
-    if (p < 0) { sendTelegram(chatId, "Bad permission token. Tokens: status wake vm all"); return; }
+    if (p < 0) { sendTelegram(chatId, "Bad permission token.\n/acl for the guide."); return; }
     if (acl.addOrUpdate(id, p))
       sendTelegram(chatId, "✔ " + id + " -> " + Acl::permsText(p) + " (saved to flash)");
     else
@@ -149,9 +170,9 @@ static void onTgMessage(const String& chatId, const String& text, const String& 
   }
   if (isAdmin && low.startsWith("/deny") && low.length() > 5) {
     std::vector<String> a = splitArgs(low);
-    if (a.size() < 2) { sendTelegram(chatId, "Usage: /deny <id|me>"); return; }
+    if (a.size() < 2) { sendTelegram(chatId, ACL_GUIDE); return; }
     String id = (a[1] == "me") ? chatId : a[1];
-    if (!isNumericId(id)) { sendTelegram(chatId, "id must be numeric (or 'me')."); return; }
+    if (!isNumericId(id)) { sendTelegram(chatId, "id must be numeric (or 'me').\n/acl for the guide."); return; }
     if (id == String(ADMIN_CHAT_ID)) { sendTelegram(chatId, "The owner cannot be denied."); return; }
     sendTelegram(chatId, acl.remove(id) ? "✔ " + id + " removed (saved to flash)"
                                         : "No entry for " + id);
