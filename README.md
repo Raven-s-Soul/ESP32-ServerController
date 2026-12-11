@@ -12,7 +12,8 @@ Discord (gateway WebSocket)    ─┘         │
 ```
 
 Telegram commands: `/wake`, `/status`, `/ping`, `/on <name|id>`,
-`/off <name|id>`, `/listmachines`, `/id`; admin: `/allow` `/deny` `/list`.
+`/off <name|id>`, `/listmachines`, `/home`, `/id`; admin: `/allow` `/deny` `/list`.
+(`/home` returns the LAN homepage link — Telegram-only, never shown on Discord.)
 Discord commands: `/wake`, `/status`, `/ping` (plus `/vm` only if
 `DISCORD_ALLOW_VM 1`, using the same MACHINES map).
 
