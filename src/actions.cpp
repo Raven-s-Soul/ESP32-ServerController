@@ -21,8 +21,8 @@ static void replyTo(const Requester& r, const String& msg) {
 
 void actStatus(const Requester& r) {
   bool on = Ping.ping(TARGET_IP, 1);
-  String s = on ? String("🟢 Server: ONLINE\nIP: ") + TARGET_IP + "\n" + HOMEPAGE_URL
-                : String("🔴 Server: OFFLINE");
+  // No LAN IPs/URLs in replies: bot channels are joined by friends too.
+  String s = on ? String("🟢 Server: ONLINE") : String("🔴 Server: OFFLINE");
   replyTo(r, s);
 }
 
@@ -34,7 +34,7 @@ void actPing(const Requester& r) {
 void actWake(const Requester& r) {
   if (bootPending) { replyTo(r, "⏳ Wake already in progress\nI'll report here."); return; }
   if (Ping.ping(TARGET_IP, 1)) {
-    replyTo(r, String("Already online 🙂\n") + HOMEPAGE_URL);
+    replyTo(r, "Already online 🙂");
     return;
   }
   WiFiUDP udp;
@@ -81,7 +81,7 @@ void actVm(const Requester& r, int id, bool start) {
 
 static void announceBoot(bool success, unsigned long now) {
   String msg = success
-      ? String("🟢 Server ONLINE\n(took ") + (now - bootStart) / 1000 + "s)\n" + HOMEPAGE_URL
+      ? String("🟢 Server ONLINE\n(took ") + (now - bootStart) / 1000 + "s)"
       : String("⚠️ Server NOT online\nafter ") + BOOT_TIMEOUT_MS / 1000 + "s.\n"
         "Check WoL/BIOS, then try /status or /wake again.";
   bool adminDone = false, dcDone = false;
