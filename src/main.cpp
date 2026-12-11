@@ -302,6 +302,8 @@ static void onDcInteraction(const DiscordInteraction& di) {
 
 // ---------------- main ----------------
 
+static unsigned long fatalAt = 0;   // millis when the Discord gateway gave up (0 = never)
+
 void setup() {
   Serial.begin(115200);
   delay(300);
@@ -324,7 +326,8 @@ void setup() {
     });
     dc.onFatal([]() {
       sendTelegram(ADMIN_CHAT_ID,
-        "⚠️ Discord failed authentication 5 times — gateway disabled until reboot. Check the bot token / server membership.");
+        "⚠️ Discord failed authentication 5 times.\nAuto-reboot in 5 minutes.\n(If this keeps repeating: check bot token / server membership.)");
+      fatalAt = millis();
     });
     dc.begin(onDcInteraction);
   } else {
@@ -337,6 +340,13 @@ void setup() {
 }
 
 void loop() {
+  // Self-healing: a fresh boot rebuilds the gateway state machine, so even a
+  // "too many failures" lockout is temporary. Telegram keeps serving during
+  // the 5-minute grace window before the reboot.
+  if (fatalAt && millis() - fatalAt > 5UL * 60 * 1000) {
+    Serial.println("[watchdog] Discord gateway fatal — ESP.restart()");
+    ESP.restart();
+  }
   tg.poll();
   dc.poll();
   bootTrackerTick();
