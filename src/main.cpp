@@ -50,6 +50,7 @@ static const char* TG_HELP =
   "/on <name|id> — start a mapped machine\n"
   "/off <name|id> — stop a mapped machine\n"
   "/listmachines — what can I run?\n"
+  "/home — homepage link\n"
   "/id — your chat id\n"
   "Admin: /allow /deny /list";
 
@@ -185,6 +186,9 @@ static void onTgMessage(const String& chatId, const String& text, const String& 
     actPing(r);
   } else if (low == "/listmachines") {
     sendTelegram(chatId, machineListText());
+  } else if (low == "/home" || low == "/homepage") {
+    // LAN link: Telegram-only (ACL whitelist), never shown on Discord.
+    sendTelegram(chatId, HOMEPAGE_URL);
   } else if (low.startsWith("/on ") || low.startsWith("/off ")) {
     if (!TELEGRAM_ALLOW_VM) { sendTelegram(chatId, "Machine control is disabled."); return; }
     if (!(perms & PERM_VM)) { sendTelegram(chatId, "🚫 No permission for machine control."); return; }
