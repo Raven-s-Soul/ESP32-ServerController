@@ -1,8 +1,7 @@
-Copyright © 2026 Sario (Raven's Soul) — PolyForm Noncommercial 1.0.0 (see LICENSE)
-
 # ESP32-ServerController — Proxmox controller on a single ESP32 (Telegram + Discord)
 
 One firmware, one ESP32-S3: same brain, two front-ends.
+Licensed under PolyForm Noncommercial 1.0.0 — © 2026 Sario (Raven's Soul).
 
 ```
 Telegram (getUpdates polling)  ─┐
@@ -100,8 +99,9 @@ survives power cuts and reboots. On first boot it is seeded from the
 
 Typical flow to enable a friend:
 1. They send the bot anything (or `/id`): depending on `TG_SILENT_DENY`
-   they get their chat id back, and **you always get a notification** with
-   the ready-made command.
+   they get their chat id back, and — with the entry bell on
+   (`/notify on`, see below) — you get a notification with the
+   ready-made command.
 2. You reply, e.g.: `/allow 1234567890 wake status`
    (tokens: `status`, `wake`, `vm`, `all`; default when omitted: wake+status).
 3. `/list` to review, `/deny <id>` to remove. `<id>` may be `me`.
@@ -175,8 +175,8 @@ command the ESP32, the ESP32 wakes the machine.
 
 - `NOT CONFIGURED` at boot → Discord IDs/token missing in config.h or secrets.h.
 - `no READY after IDENTIFY (attempt N)` ×5 → wrong bot token or the bot is
-  not a member of the server; the gateway disables itself until reboot
-  (Telegram keeps working).
+  not a member of the server; you get a Telegram alert and the ESP32
+  auto-reboots after 5 minutes (Telegram keeps serving in the meantime).
 - `/on ...` fails with HTTP 401/403 → Proxmox token lacks the ACL (section 3).
 - TLS error on Discord/Telegram (`-0x2700`) → CA rotation: regenerate
   `ca_roots.h` (last resort: `DISCORD_REST_INSECURE` / `TG_VERIFY_TLS 0`).
@@ -201,7 +201,14 @@ command the ESP32, the ESP32 wakes the machine.
 - WoL must run on the ESP32 (it is the always-on LAN device).
 - The boot tracker is non-blocking: after `/wake` the bot keeps answering
   and announces success (or the 180 s timeout).
-- config.h flags are compile-time: change = rebuild + upload.
+- Discord replies never contain LAN IPs or internal URLs (friends can see
+  the channel). The homepage link lives behind Telegram-only `/home`.
+- Slow Discord commands use the defer-then-edit flow: the bot answers
+  instantly with "working…", then patches that same message with the
+  result (webhook `@original` endpoint). Every REST call retries once
+  silently: home links intermittently drop fresh TLS sockets.
+- config.h flags are compile-time: change = rebuild + upload. Exception:
+  the Telegram ACL and `/notify` are runtime, saved to flash.
 - Telegram messages are kept to short lines (~40 chars) because the chat
   wraps early; `/allow ...` commands sit on their own line so Telegram
   makes them tap-to-copy.
@@ -212,3 +219,10 @@ command the ESP32, the ESP32 wakes the machine.
 - The vendored `UniversalTelegramBot` snapshot exposes the older
   `bot.messages[]` API regardless of its version string — `lib/` is the
   source of truth.
+
+## 9. License
+
+PolyForm Noncommercial 1.0.0 (see `LICENSE`) — free to use, study and
+share for **noncommercial** purposes only.
+
+© 2026 Sario (Raven's Soul)
