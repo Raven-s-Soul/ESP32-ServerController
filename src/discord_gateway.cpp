@@ -187,7 +187,7 @@ void DiscordGateway::poll() {
   }
 }
 
-// ---------------- REST (api.discord.com) ----------------
+// ---------------- REST (https://discord.com/api/v10) ----------------
 
 bool DiscordGateway::rest(const char* method, const String& path, const String& body, String* out) {
   if (WiFi.status() != WL_CONNECTED) return false;
@@ -198,7 +198,9 @@ bool DiscordGateway::rest(const char* method, const String& path, const String& 
 #else
   client.setCACert(CA_ROOTS_PEM);   // update include/ca_roots.h if a CA rotation breaks this
 #endif
-  http.begin(client, "https://api.discord.com" + path);
+  // NOTE: api.discord.com is a retired vanity host (no A record!) —
+  // the official API base is https://discord.com/api/v10/...
+  http.begin(client, "https://discord.com" + path);
   http.addHeader("Authorization", String("Bot ") + DISCORD_BOT_TOKEN);
   http.addHeader("Content-Type", "application/json");
   // Discord/Cloudflare reject fingerprint-less clients (HTTP 403 code 1010);
