@@ -256,12 +256,14 @@ bool DiscordGateway::deferResponse(const String& id, const String& token) {
 }
 
 bool DiscordGateway::deferUpdate(const String& id, const String& token, const String& content) {
+  (void)id;   // not needed: the webhook endpoint addresses the original response
   JsonDocument d;
-  d["type"] = 7;   // UPDATE_MESSAGE — PATCH expects an InteractionResponse
-                   // wrapper, not a bare {"content":...} (that 400s)
-  d["data"]["content"] = content;
+  d["content"] = content;
   String body; serializeJson(d, body);
-  return rest("PATCH", "/api/v10/interactions/" + id + "/" + token, body);
+  // Docs: PATCH /webhooks/<application_id>/<interaction_token>/messages/@original
+  // (/interactions/<id>/<token> does not exist on v10 -> 404)
+  return rest("PATCH", "/api/v10/webhooks/" + String(DISCORD_APP_ID) + "/" +
+                       token + "/messages/@original", body);
 }
 
 bool DiscordGateway::sendChannel(const String& channelId, const String& content) {
