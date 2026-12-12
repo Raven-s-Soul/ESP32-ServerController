@@ -11,7 +11,7 @@ if ($LASTEXITCODE -ne 0) { Write-Error "build failed"; exit 1 }
 
 # our LAN IP: the ESP32 connects BACK to us for the transfer.
 # must be the interface on the SAME /24 as the device (skip VPN/virtual NICs)
-$prefix = ($DeviceIp -split '\.')[0..2] -join '\.'
+$prefix = ($DeviceIp -split '\.')[0..2] -join '.'
 $pcIp = (Get-NetIPAddress -AddressFamily IPv4 |
          Where-Object { $_.IPAddress -like "$prefix.*" -and $_.IPAddress -ne $DeviceIp } |
          Select-Object -First 1).IPAddress
