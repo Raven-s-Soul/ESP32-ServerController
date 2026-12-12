@@ -141,6 +141,37 @@ static const Machine MACHINES[] = {
 - `/listmachines` shows the current map.
 - Adding a machine = one line + rebuild (30 s).
 
+## 4d. OTA — updating over WiFi (no cable, no buttons)
+
+The firmware contains an update server (enabled by defining `OTA_PASSWORD`
+in config.h). After ONE last USB flash (which also installs the new
+dual-slot partition table `partitions_ota.csv`), every future update is:
+
+```
+pio run -t upload --upload-port <ESP32-IP>
+```
+
+— or `--upload-port serverctl.local` (mDNS). The password from config.h
+gates who may push firmware.
+
+How it works: the new firmware is written into the *other* 4 MB slot and
+the bootloader switches to it only after a full image check (truncated or
+corrupt uploads are rejected and the current firmware keeps booting).
+That is why the workflow matters: **build → flash the bench board → use
+it for a day → only then OTA the production board**. A bad OTA is always
+recoverable with one USB flash (worst case = back to buttons once).
+
+Notes:
+- The IP changes whenever DHCP re-assigns it: add a **static lease /
+  DHCP reservation** for the ESP32 in your router (one-time, 1 minute).
+  The boot log also prints the current IP; the Telegram boot message means
+  you always know it is alive after an update.
+- Switching to the dual-slot table **wipes flash storage on that first
+  USB flash**: `acl.json` is gone and reseeds from `TG_USERS` in config.h.
+  Run `/list` before, re-add any runtime-only friends after.
+- OTA is LAN-only (no port forwarding, no cloud). Comment out
+  `OTA_PASSWORD` to disable the server entirely.
+
 ## 5. Build and flash (bench board first)
 
 1. Connect the **spare** ESP32-S3 to the PC.
@@ -170,6 +201,8 @@ command the ESP32, the ESP32 wakes the machine.
 | `src/discord_gateway.cpp` | hand-rolled Discord gateway client (WebSocket + REST) |
 | `src/telegram_bot.cpp` | Telegram polling (UniversalTelegramBot) |
 | `lib/` | vendored libraries, pinned versions for reproducible builds |
+| `partitions_ota.csv` | 16 MB flash layout: two 4 MB app slots + storage (OTA) |
+| `test/main.py` | optional PC harness that replays the Discord flow (see `test/README.md`) |
 
 ## 7. Troubleshooting
 

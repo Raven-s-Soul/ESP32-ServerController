@@ -6,9 +6,12 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include "config.h"
+#ifdef OTA_PASSWORD
+#include <ArduinoOTA.h>
+#endif
 
 #ifdef SECRETS_PLACEHOLDER
-#error "Copy include/secrets.example.h to include/secrets.h, fill in the values and delete the SECRETS_PLACEHOLDER line. See README_IT.md."
+#error "Copy include/secrets.example.h to include/secrets.h, fill in the values and delete the SECRETS_PLACEHOLDER line. See README.md."
 #endif
 
 #include "actions.h"
@@ -39,6 +42,27 @@ static void wifiConnect() {
   Serial.printf("\n[WiFi] connected — IP %s, RSSI %d dBm\n",
                 WiFi.localIP().toString().c_str(), WiFi.RSSI());
 }
+
+#ifdef OTA_PASSWORD
+static void otaSetup() {
+  static unsigned int nextPct = 0;
+  ArduinoOTA.setHostname("serverctl");
+  ArduinoOTA.setPassword(OTA_PASSWORD);
+  ArduinoOTA.onStart([]() { nextPct = 0; Serial.println("[OTA] update starting"); });
+  ArduinoOTA.onProgress([](unsigned int done, unsigned int total) {
+    unsigned int pct = done * 100 / total;
+    if (pct >= nextPct) { Serial.printf("%u%% ", pct); nextPct = pct + 10; }
+  });
+  ArduinoOTA.onEnd([]() { Serial.println("\n[OTA] done — rebooting into new firmware"); });
+  ArduinoOTA.onError([](ota_error_t err) {
+    Serial.printf("\n[OTA] error %u (auth/flash/timeout) — staying on current firmware\n", err);
+    if (err == OTA_AUTH_ERROR) Serial.println("[OTA] wrong password");
+  });
+  ArduinoOTA.begin();
+  Serial.printf("[OTA] update server up: %s.local / %s (password in config.h)\n",
+                "serverctl", WiFi.localIP().toString().c_str());
+}
+#endif
 
 // ---------------- Telegram handlers ----------------
 
@@ -325,6 +349,9 @@ void setup() {
   sendDiscord  = [](const String& d, const String& m) { return dc.sendChannel(d, m); };
 
   wifiConnect();
+#ifdef OTA_PASSWORD
+  otaSetup();
+#endif
 
   acl.init();   // loads flash ACL, or seeds from TG_USERS in config.h
 
@@ -343,7 +370,7 @@ void setup() {
     });
     dc.begin(onDcInteraction);
   } else {
-    Serial.println("[Discord] DISABLED — fill DISCORD_* values in config.h / secrets.h (see README_IT.md)");
+    Serial.println("[Discord] DISABLED — fill DISCORD_* values in config.h / secrets.h (see README.md)");
   }
 
   sendTelegram(ADMIN_CHAT_ID,
@@ -362,5 +389,8 @@ void loop() {
   tg.poll();
   dc.poll();
   bootTrackerTick();
+#ifdef OTA_PASSWORD
+  ArduinoOTA.handle();
+#endif
   delay(10);
 }

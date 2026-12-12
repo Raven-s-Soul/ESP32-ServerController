@@ -70,6 +70,12 @@ static const TgUser TG_USERS[] = {
 // max 10 per hour (spam-proof). This value is only the FIRST-BOOT default —
 // switch it live from Telegram with /notify on|off (persisted in acl.json).
 #define TG_NOTIFY_UNKNOWN  1
+// ---- OTA (WiFi updates, no cable/no buttons) ----
+// Uncomment to enable the update server. Update from PC on the LAN with:
+//   pio run -t upload --upload-port <ESP32-IP>   (or serverctl.local)
+// The password gates who may push new firmware. Comment out = server off.
+#define OTA_PASSWORD       "change-me"
+
 // Verify Telegram TLS against the CA bundle (recommended). Set 0 only if a
 // CA rotation ever breaks Telegram and you need a quick unblock.
 #define TG_VERIFY_TLS      1
