@@ -9,11 +9,14 @@ Set-Location $root
 & "$env:USERPROFILE\.platformio\penv\Scripts\platformio.exe" run
 if ($LASTEXITCODE -ne 0) { Write-Error "build failed"; exit 1 }
 
-# our LAN IP: the ESP32 connects BACK to us for the transfer
+# our LAN IP: the ESP32 connects BACK to us for the transfer.
+# must be the interface on the SAME /24 as the device (skip VPN/virtual NICs)
+$prefix = ($DeviceIp -split '\.')[0..2] -join '\.'
 $pcIp = (Get-NetIPAddress -AddressFamily IPv4 |
-         Where-Object { $_.IPAddress -notlike "169.254.*" -and $_.IPAddress -ne $DeviceIp } |
+         Where-Object { $_.IPAddress -like "$prefix.*" -and $_.IPAddress -ne $DeviceIp } |
          Select-Object -First 1).IPAddress
-if (-not $pcIp) { Write-Error "no usable IPv4 address found on this PC"; exit 1 }
+if (-not $pcIp) { Write-Error "no PC address found on subnet $prefix.0/24"; exit 1 }
+Write-Host "using PC address $pcIp"
 
 $pw = Read-Host "OTA password"
 & "$env:USERPROFILE\.platformio\penv\Scripts\python.exe" `
