@@ -64,6 +64,37 @@ static void otaSetup() {
 }
 #endif
 
+// ---- Admin telemetry: /temp (die temp, heap, uptime) + hot alert ----
+static float chipTempC() {
+  return temperatureRead();   // digital temperature sensor (core >= 3.1)
+}
+
+static String telemetryText() {
+  float t = chipTempC();
+  unsigned long up = millis() / 1000UL;
+  String s = "Chip temp: ";
+  s += (t > -50 && t < 125) ? (String(t, 1) + " C") : String("n/a");
+  s += "\nFree heap: " + String(ESP.getFreeHeap() / 1024) + " kB";
+  s += "\nUptime: ";
+  if (up >= 86400) s += String(up / 86400) + "d ";
+  s += String(up / 3600 % 24) + "h " + String(up / 60 % 60) + "m";
+  return s;
+}
+
+// Passive overheat alert: check every 5 min, warn once per hour max.
+static void tempWatchTick() {
+  static unsigned long nextCheck = 0, lastAlert = 0;
+  unsigned long now = millis();
+  if ((long)(now - nextCheck) < 0) return;
+  nextCheck = now + 5UL * 60 * 1000;
+  float t = chipTempC();
+  if (t >= 75.0f && now - lastAlert > 3600000UL) {
+    lastAlert = now;
+    sendTelegram(ADMIN_CHAT_ID, "🌡️ Chip at " + String(t, 1) +
+                 " C — check ventilation/placement.");
+  }
+}
+
 // ---------------- Telegram handlers ----------------
 
 static const char* TG_HELP =
@@ -76,7 +107,7 @@ static const char* TG_HELP =
   "/listmachines — what can I run?\n"
   "/home — homepage link\n"
   "/id — your chat id\n"
-  "Admin: /allow /deny /list /acl /notify";
+  "Admin: /allow /deny /list /acl /notify /temp";
 
 // Shown in-chat when admin misuses ACL commands or asks for /acl.
 static const char* ACL_GUIDE =
@@ -175,6 +206,9 @@ static void onTgMessage(const String& chatId, const String& text, const String& 
                          "\nGive it to the owner to be enabled.");
     return;
   }
+
+  // ---- Admin: device telemetry ----
+  if (isAdmin && low == "/temp") { sendTelegram(chatId, telemetryText()); return; }
 
   // ---- Admin-only ACL management (persisted on flash) ----
   // isAdmin-gated silently: strangers never get any reply (TG_SILENT_DENY).
@@ -389,6 +423,7 @@ void loop() {
   tg.poll();
   dc.poll();
   bootTrackerTick();
+  tempWatchTick();
 #ifdef OTA_PASSWORD
   ArduinoOTA.handle();
 #endif

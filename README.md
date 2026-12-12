@@ -11,7 +11,7 @@ Discord (gateway WebSocket)    ─┘         │
 ```
 
 Telegram commands: `/wake`, `/status`, `/ping`, `/on <name|id>`,
-`/off <name|id>`, `/listmachines`, `/home`, `/id`; admin: `/allow` `/deny` `/list` `/acl` `/notify`.
+`/off <name|id>`, `/listmachines`, `/home`, `/id`; admin: `/allow` `/deny` `/list` `/acl` `/notify` `/temp`.
 (`/home` returns the LAN homepage link — Telegram-only, never shown on Discord.)
 Discord commands: `/wake`, `/status`, `/ping` (plus `/vm` only if
 `DISCORD_ALLOW_VM 1`, using the same MACHINES map).
@@ -152,7 +152,9 @@ pio run -t upload --upload-port <ESP32-IP>
 ```
 
 — or `--upload-port serverctl.local` (mDNS). The password from config.h
-gates who may push firmware.
+gates who may push firmware. One command does build + push + password
+prompt: `powershell -File scripts\ota.ps1` (targets 192.168.1.10 by
+default, override with `-DeviceIp <ip>`).
 
 How it works: the new firmware is written into the *other* 4 MB slot and
 the bootloader switches to it only after a full image check (truncated or
