@@ -71,10 +71,12 @@ static const TgUser TG_USERS[] = {
 // switch it live from Telegram with /notify on|off (persisted in acl.json).
 #define TG_NOTIFY_UNKNOWN  1
 // ---- OTA (WiFi updates, no cable/no buttons) ----
-// Uncomment to enable the update server. Update from PC on the LAN with:
+// Enabled by defining OTA_PASSWORD. Update with scripts\ota.ps1 or:
 //   pio run -t upload --upload-port <ESP32-IP>   (or serverctl.local)
 // The password gates who may push new firmware. Comment out = server off.
 #define OTA_PASSWORD       "change-me"
+// Die temperature that triggers the admin alert (Celsius, checked /5min).
+#define TEMP_ALERT_C       65
 
 // Verify Telegram TLS against the CA bundle (recommended). Set 0 only if a
 // CA rotation ever breaks Telegram and you need a quick unblock.

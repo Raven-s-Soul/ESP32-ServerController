@@ -82,13 +82,18 @@ static String telemetryText() {
 }
 
 // Passive overheat alert: check every 5 min, warn once per hour max.
+// TEMP_ALERT_C (config.h) = die-temp threshold; 65 C has plenty of margin
+// below the 85 C part limit, and warm-box idle (~40-50 C) never trips it.
+#ifndef TEMP_ALERT_C
+#define TEMP_ALERT_C 65.0f
+#endif
 static void tempWatchTick() {
   static unsigned long nextCheck = 0, lastAlert = 0;
   unsigned long now = millis();
   if ((long)(now - nextCheck) < 0) return;
   nextCheck = now + 5UL * 60 * 1000;
   float t = chipTempC();
-  if (t >= 75.0f && now - lastAlert > 3600000UL) {
+  if (t >= TEMP_ALERT_C && now - lastAlert > 3600000UL) {
     lastAlert = now;
     sendTelegram(ADMIN_CHAT_ID, "🌡️ Chip at " + String(t, 1) +
                  " C — check ventilation/placement.");
