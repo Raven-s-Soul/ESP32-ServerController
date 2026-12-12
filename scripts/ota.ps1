@@ -1,7 +1,7 @@
 # OTA update for server-ctl: build, then push firmware over WiFi.
-# Usage (from anywhere):  powershell -File scripts\ota.ps1
+# Usage:  .\scripts\ota.ps1 <ESP32-IP>      (e.g. .\scripts\ota.ps1 192.168.1.50)
 # Prompts for the OTA password (the one in include/config.h).
-param([string]$DeviceIp = "192.168.1.10")
+param([Parameter(Mandatory)][string]$DeviceIp)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -11,9 +11,9 @@ if ($LASTEXITCODE -ne 0) { Write-Error "build failed"; exit 1 }
 
 # our LAN IP: the ESP32 connects BACK to us for the transfer
 $pcIp = (Get-NetIPAddress -AddressFamily IPv4 |
-         Where-Object { $_.IPAddress -like "192.168.1.*" } |
+         Where-Object { $_.IPAddress -notlike "169.254.*" -and $_.IPAddress -ne $DeviceIp } |
          Select-Object -First 1).IPAddress
-if (-not $pcIp) { Write-Error "no 192.168.1.x address found on this PC"; exit 1 }
+if (-not $pcIp) { Write-Error "no usable IPv4 address found on this PC"; exit 1 }
 
 $pw = Read-Host "OTA password"
 & "$env:USERPROFILE\.platformio\penv\Scripts\python.exe" `

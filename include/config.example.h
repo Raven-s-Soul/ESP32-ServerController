@@ -76,7 +76,7 @@ static const TgUser TG_USERS[] = {
 // The password gates who may push new firmware. Comment out = server off.
 #define OTA_PASSWORD       "change-me"
 // Die temperature that triggers the admin alert (Celsius, checked /5min).
-#define TEMP_ALERT_C       65
+#define TEMP_ALERT_C       70
 
 // Verify Telegram TLS against the CA bundle (recommended). Set 0 only if a
 // CA rotation ever breaks Telegram and you need a quick unblock.

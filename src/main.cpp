@@ -85,7 +85,7 @@ static String telemetryText() {
 // TEMP_ALERT_C (config.h) = die-temp threshold; 65 C has plenty of margin
 // below the 85 C part limit, and warm-box idle (~40-50 C) never trips it.
 #ifndef TEMP_ALERT_C
-#define TEMP_ALERT_C 65.0f
+#define TEMP_ALERT_C 70.0f
 #endif
 static void tempWatchTick() {
   static unsigned long nextCheck = 0, lastAlert = 0;

@@ -153,8 +153,8 @@ pio run -t upload --upload-port <ESP32-IP>
 
 — or `--upload-port serverctl.local` (mDNS). The password from config.h
 gates who may push firmware. One command does build + push + password
-prompt: `powershell -File scripts\ota.ps1` (targets 192.168.1.10 by
-default, override with `-DeviceIp <ip>`).
+prompt: `powershell -File scripts\ota.ps1 <ESP32-IP>` (builds, finds our
+LAN IP, prompts for the password, pushes).
 
 How it works: the new firmware is written into the *other* 4 MB slot and
 the bootloader switches to it only after a full image check (truncated or
