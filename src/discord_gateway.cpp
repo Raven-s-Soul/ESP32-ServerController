@@ -190,43 +190,58 @@ void DiscordGateway::poll() {
 }
 
 // ---------------- REST (https://discord.com/api/v10) ----------------
+// The TLS connection to discord.com is kept WARM (persistent keep-alive):
+// a fresh handshake on a weak/congested home link can exceed Discord's
+// 3-second interaction window (404 "Unknown interaction"), while a warm
+// round-trip is ~100-300 ms. HTTPClient::setReuse keeps the socket open
+// across end(); a dead socket is detected and rebuilt cold on next call.
 
 bool DiscordGateway::rest(const char* method, const String& path, const String& body, String* out) {
   if (WiFi.status() != WL_CONNECTED) return false;
+  static WiFiClientSecure s_client;
+  static HTTPClient s_http;
+  static bool s_cfg = false;
+  if (!s_cfg) {
+#ifdef DISCORD_REST_INSECURE
+    s_client.setInsecure();
+#else
+    s_client.setCACert(CA_ROOTS_PEM);   // update include/ca_roots.h if a CA rotation breaks this
+#endif
+    s_http.setReuse(true);              // keep-alive across requests
+    s_cfg = true;
+  }
   int code = -1;
   String err;
-  // Home connections (CGNAT) intermittently abort fresh TLS sockets
-  // (errno 113 / mbedtls -0x50). One silent retry absorbs most of it.
+  // Home connections (CGNAT) intermittently abort sockets (errno 113 /
+  // mbedtls -0x50), and Cloudflare may close an idle keep-alive socket.
+  // One retry with a forced cold reconnect absorbs both.
   for (int attempt = 1; attempt <= 2 && code < 0; attempt++) {
-    HTTPClient http;
-    WiFiClientSecure client;
-#ifdef DISCORD_REST_INSECURE
-    client.setInsecure();
-#else
-    client.setCACert(CA_ROOTS_PEM);   // update include/ca_roots.h if a CA rotation breaks this
-#endif
     // NOTE: api.discord.com is a retired vanity host (no A record!) —
     // the official API base is https://discord.com/api/v10/...
-    http.begin(client, "https://discord.com" + path);
-    http.addHeader("Authorization", String("Bot ") + DISCORD_BOT_TOKEN);
-    http.addHeader("Content-Type", "application/json");
+    s_http.begin(s_client, "https://discord.com" + path);
+    s_http.addHeader("Authorization", String("Bot ") + DISCORD_BOT_TOKEN);
+    s_http.addHeader("Content-Type", "application/json");
     // Discord/Cloudflare reject fingerprint-less clients (HTTP 403 code 1010);
     // a proper bot User-Agent is required by Discord's API guidelines anyway.
-    http.addHeader("User-Agent",
-                   "DiscordBot (https://github.com/Raven-s-Soul/ESP32-ServerController, 1.0)");
-    http.setTimeout(9000);
-    if      (!strcmp(method, "POST"))  code = http.POST(body);
-    else if (!strcmp(method, "PUT"))   code = http.PUT(body);
-    else if (!strcmp(method, "PATCH")) code = http.PATCH(body);
-    else                               code = http.GET();
+    s_http.addHeader("User-Agent",
+                     "DiscordBot (https://github.com/Raven-s-Soul/ESP32-ServerController, 1.0)");
+    s_http.setTimeout(9000);
+    if      (!strcmp(method, "POST"))  code = s_http.POST(body);
+    else if (!strcmp(method, "PUT"))   code = s_http.PUT(body);
+    else if (!strcmp(method, "PATCH")) code = s_http.PATCH(body);
+    else                               code = s_http.GET();
     if (code < 0) {
-      err = http.errorToString(code);
-      if (attempt < 2) { http.end(); delay(150); continue; }
-    } else if (code != 200 && code != 201 && code != 204) {
-      err = http.getString();
+      err = s_http.errorToString(code);
+      s_http.end();
+      s_client.stop();          // force cold TLS on the retry
+      if (attempt < 2) { delay(150); continue; }
+    } else if (code != 204) {
+      // ALWAYS drain the body (even on success): an unread body makes the
+      // keep-alive socket unusable for the next request.
+      err = s_http.getString();
       if (err.length() > 500) err = err.substring(0, 500);
     }
-    http.end();
+    s_http.end();               // reuse=true: socket stays open
   }
 
   bool ok = (code == 200 || code == 201 || code == 204);
