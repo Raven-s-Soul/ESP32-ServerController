@@ -84,19 +84,16 @@ static void announceBoot(bool success, unsigned long now) {
       ? String("🟢 Server ONLINE\n(took ") + (now - bootStart) / 1000 + "s)"
       : String("⚠️ Server NOT online\nafter ") + BOOT_TIMEOUT_MS / 1000 + "s.\n"
         "Check WoL/BIOS, then try /status or /wake again.";
-  bool adminDone = false, dcDone = false;
+  bool announced = false;
   for (auto& r : bootWaiters) {
-    if (r.transport == 0) {
-      sendTelegram(r.dest, msg);
-      if (r.dest == String(ADMIN_CHAT_ID)) adminDone = true;
-    } else if (r.transport == 1) {
-      sendDiscord(r.dest, msg);
-      if (r.dest == String(DISCORD_CONTROL_CHANNEL)) dcDone = true;
-    }
+    // announce ONLY where /wake was asked: no cross-platform duplicates
+    if (r.transport == 0)      sendTelegram(r.dest, msg);
+    else if (r.transport == 1) sendDiscord(r.dest, msg);
+    announced = true;
   }
   bootWaiters.clear();
-  if (!adminDone) sendTelegram(ADMIN_CHAT_ID, msg);
-  if (!dcDone && strlen(DISCORD_CONTROL_CHANNEL) > 5) sendDiscord(DISCORD_CONTROL_CHANNEL, msg);
+  // safety net only if the waiter list was somehow empty (should not happen)
+  if (!announced) sendTelegram(ADMIN_CHAT_ID, msg);
 }
 
 void bootTrackerTick() {
